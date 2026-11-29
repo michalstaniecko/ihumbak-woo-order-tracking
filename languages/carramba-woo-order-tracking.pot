@@ -376,3 +376,90 @@ msgstr ""
 #: templates/admin/settings-page.php:53
 msgid "Save Settings"
 msgstr ""
+
+# Norway transfer (#137)
+msgid "Sent to Norway. The customer was already told their order is being prepared for delivery, so no email was sent."
+msgstr ""
+
+msgid "Sent to Norway. The customer was emailed that their order is being prepared for delivery."
+msgstr ""
+
+msgid "Sent to Norway. The customer email is turned off or could not be sent; it will be sent with the next recorded transfer."
+msgstr ""
+
+#. translators: %s: date and time the transfer was recorded
+msgid "The Norway transfer recorded %s was marked as a mistake. The customer was not told."
+msgstr ""
+
+msgid "Sent to Norway"
+msgstr ""
+
+msgid "Mark as sent to Norway"
+msgstr ""
+
+#. translators: %d: number of orders
+msgid "%d order marked as sent to Norway."
+msgid_plural "%d orders marked as sent to Norway."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of orders
+msgid "%d order skipped: it is not processing or was already sent to Norway."
+msgid_plural "%d orders skipped: they are not processing or were already sent to Norway."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "The Norway transfer was marked as a mistake. The customer was not told."
+msgstr ""
+
+msgid "Nothing was marked: the order is not processing or has no valid Norway transfer."
+msgstr ""
+
+msgid "Norway transfer"
+msgstr ""
+
+#. translators: 1: date and time, 2: user name
+msgid "Marked as a mistake %1$s · %2$s"
+msgstr ""
+
+msgid "Not sent to Norway yet."
+msgstr ""
+
+#. translators: %s: date and time
+msgid "Customer emailed %s"
+msgstr ""
+
+msgid "Mark this Norway transfer as a mistake? It stays in the history, the customer is not told, and the transfer can be recorded again."
+msgstr ""
+
+msgid "Mark as mistake"
+msgstr ""
+
+msgid "Only a processing order can be sent to Norway."
+msgstr ""
+
+#. translators: 1: date and time, 2: user name
+msgid "Sent to Norway %1$s · %2$s"
+msgstr ""
+
+#. translators: %d: user ID
+msgid "user #%d"
+msgstr ""
+
+msgid "Order being prepared for delivery"
+msgstr ""
+
+msgid "Sent to the customer the first time their order is marked as sent to Norway. It says the order is being prepared for delivery."
+msgstr ""
+
+msgid "Your order #{order_number} is being prepared for delivery"
+msgstr ""
+
+msgid "Your order is being prepared for delivery"
+msgstr ""
+
+msgid "Your order is now being prepared for delivery. We will email you again with the tracking information as soon as it is handed to the carrier."
+msgstr ""
+
+msgid "Prepared for delivery:"
+msgstr ""

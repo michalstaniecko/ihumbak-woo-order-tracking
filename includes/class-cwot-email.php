@@ -39,6 +39,9 @@ class CWOT_Email {
     public function register_tracking_email($email_classes) {
         require_once CWOT_PLUGIN_PATH . 'includes/class-cwot-email-tracking.php';
         $email_classes['CWOT_Email_Tracking'] = new CWOT_Email_Tracking();
+
+        require_once CWOT_PLUGIN_PATH . 'includes/class-cwot-email-norway-transfer.php';
+        $email_classes['CWOT_Email_Norway_Transfer'] = new CWOT_Email_Norway_Transfer();
         return $email_classes;
     }
     

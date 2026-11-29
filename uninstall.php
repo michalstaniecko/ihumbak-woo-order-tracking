@@ -22,7 +22,9 @@ if ($delete_data) {
         '_cwot_tracking_shipper_id',
         '_cwot_tracking_number',
         '_cwot_tracking_numbers',
-        '_cwot_tracking_email_sent_at'
+        '_cwot_tracking_email_sent_at',
+        '_cwot_norway_transfers',
+        '_cwot_norway_transfer_email_sent_at'
     );
 
     if (class_exists('Automattic\WooCommerce\Utilities\OrderUtil') &&

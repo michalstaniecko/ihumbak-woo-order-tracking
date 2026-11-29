@@ -1,0 +1,45 @@
+/* Norway transfer: order list and order screen (CWOT plugin) */
+
+/* List icons, drawn like WooCommerce's own action buttons */
+.widefat .column-wc_actions a.wc-action-button-cwot-norway-transfer::after,
+.widefat .column-wc_actions a.wc-action-button-cwot-norway-transfer-done::after {
+    content: "\f15f"; /* dashicons-airplane */
+}
+
+.widefat .column-wc_actions a.wc-action-button-cwot-norway-transfer-done {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* Order screen meta box */
+.cwot-norway-transfer-history {
+    margin: 0 0 10px;
+}
+
+.cwot-norway-transfer-history li {
+    margin-bottom: 6px;
+}
+
+.cwot-norway-transfer-history li.is-mistake .cwot-norway-transfer-recorded {
+    text-decoration: line-through;
+    color: #787c82;
+}
+
+.cwot-norway-transfer-mark {
+    color: #b32d2e;
+    font-size: 12px;
+}
+
+.cwot-norway-transfer-email {
+    background: #d4edda;
+    padding: 6px 8px;
+    border-radius: 4px;
+}
+
+.cwot-norway-transfer-email .dashicons {
+    color: #155724;
+}
+
+.cwot-norway-transfer-mistake {
+    color: #b32d2e;
+}
