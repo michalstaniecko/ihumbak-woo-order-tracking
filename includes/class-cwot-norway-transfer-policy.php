@@ -29,9 +29,14 @@ class CWOT_Norway_Transfer_Policy {
      * The latest entry with no mistake mark, or null.
      */
     public static function valid_transfer(array $entries) {
+        $i = self::valid_index($entries);
+        return null === $i ? null : $entries[$i];
+    }
+
+    private static function valid_index(array $entries) {
         for ($i = count($entries) - 1; $i >= 0; $i--) {
             if (empty($entries[$i]['mistake'])) {
-                return $entries[$i];
+                return $i;
             }
         }
         return null;
@@ -68,15 +73,10 @@ class CWOT_Norway_Transfer_Policy {
         if (!self::can_mark_mistake($entries, $status)) {
             return null;
         }
-        for ($i = count($entries) - 1; $i >= 0; $i--) {
-            if (empty($entries[$i]['mistake'])) {
-                $entries[$i]['mistake'] = array(
-                    'marked_at' => (int) $now,
-                    'user_id'   => (int) $user_id,
-                );
-                break;
-            }
-        }
+        $entries[self::valid_index($entries)]['mistake'] = array(
+            'marked_at' => (int) $now,
+            'user_id'   => (int) $user_id,
+        );
         return $entries;
     }
 

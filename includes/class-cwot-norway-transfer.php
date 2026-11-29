@@ -103,7 +103,7 @@ class CWOT_Norway_Transfer {
             $order->save();
             $note = __('Sent to Norway. The customer was emailed that their order is being prepared for delivery.', 'carramba-woo-order-tracking');
         } else {
-            $note = __('Sent to Norway. The customer email is turned off or could not be sent; it will be sent with the next recorded transfer.', 'carramba-woo-order-tracking');
+            $note = __('Sent to Norway. The customer email is turned off or could not be sent, so the customer was not told.', 'carramba-woo-order-tracking');
         }
 
         $order->add_order_note($note, 0, true);
@@ -116,8 +116,9 @@ class CWOT_Norway_Transfer {
      * @return bool Whether a transfer was marked.
      */
     public static function mark_mistake(WC_Order $order, $user_id) {
-        $before  = CWOT_Norway_Transfer_Policy::valid_transfer(self::get_entries($order));
-        $entries = CWOT_Norway_Transfer_Policy::mark_mistake(self::get_entries($order), $order->get_status(), $user_id, time());
+        $entries = self::get_entries($order);
+        $before  = CWOT_Norway_Transfer_Policy::valid_transfer($entries);
+        $entries = CWOT_Norway_Transfer_Policy::mark_mistake($entries, $order->get_status(), $user_id, time());
         if (null === $entries) {
             return false;
         }
@@ -319,7 +320,7 @@ class CWOT_Norway_Transfer {
             <?php if ($entries): ?>
                 <ul class="cwot-norway-transfer-history">
                     <?php foreach ($entries as $entry): ?>
-                        <li class="<?php echo empty($entry['mistake']) ? 'is-valid' : 'is-mistake'; ?>">
+                        <li class="<?php echo esc_attr(empty($entry['mistake']) ? 'is-valid' : 'is-mistake'); ?>">
                             <span class="cwot-norway-transfer-recorded"><?php echo esc_html(self::describe($entry)); ?></span>
                             <?php if (!empty($entry['mistake'])): ?>
                                 <br><span class="cwot-norway-transfer-mark"><?php

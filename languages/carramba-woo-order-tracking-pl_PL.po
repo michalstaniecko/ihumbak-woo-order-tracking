@@ -17,8 +17,8 @@ msgstr "Wysłano do Norwegii. Klient został już wcześniej poinformowany, że 
 msgid "Sent to Norway. The customer was emailed that their order is being prepared for delivery."
 msgstr "Wysłano do Norwegii. Klient otrzymał e-mail, że zamówienie jest przygotowywane do dostawy."
 
-msgid "Sent to Norway. The customer email is turned off or could not be sent; it will be sent with the next recorded transfer."
-msgstr "Wysłano do Norwegii. E-mail do klienta jest wyłączony lub nie mógł zostać wysłany; zostanie wysłany przy następnym zarejestrowanym transferze."
+msgid "Sent to Norway. The customer email is turned off or could not be sent, so the customer was not told."
+msgstr "Wysłano do Norwegii. E-mail do klienta jest wyłączony lub nie mógł zostać wysłany, więc klient nie został poinformowany."
 
 #. translators: %s: date and time the transfer was recorded
 msgid "The Norway transfer recorded %s was marked as a mistake. The customer was not told."

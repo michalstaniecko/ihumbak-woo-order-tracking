@@ -384,7 +384,7 @@ msgstr ""
 msgid "Sent to Norway. The customer was emailed that their order is being prepared for delivery."
 msgstr ""
 
-msgid "Sent to Norway. The customer email is turned off or could not be sent; it will be sent with the next recorded transfer."
+msgid "Sent to Norway. The customer email is turned off or could not be sent, so the customer was not told."
 msgstr ""
 
 #. translators: %s: date and time the transfer was recorded
