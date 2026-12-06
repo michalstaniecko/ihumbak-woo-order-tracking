@@ -22,7 +22,9 @@ if ($delete_data) {
         '_cwot_tracking_shipper_id',
         '_cwot_tracking_number',
         '_cwot_tracking_numbers',
-        '_cwot_tracking_email_sent_at'
+        '_cwot_tracking_email_sent_at',
+        '_cwot_norway_transfers',
+        '_cwot_norway_transfer_email_sent_at'
     );
 
     if (class_exists('Automattic\WooCommerce\Utilities\OrderUtil') &&
@@ -46,3 +48,10 @@ if ($delete_data) {
     delete_option('cwot_enable_tracking_email');
     delete_option('cwot_delete_data_on_uninstall');
 }
+
+// Norway transfer locks left by a request that died: never user data, always removed
+global $wpdb;
+$wpdb->query($wpdb->prepare(
+    "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
+    $wpdb->esc_like('cwot_nt_lock_') . '%'
+));

@@ -274,3 +274,16 @@ msgstr "Kontroller hvor sporingsinformasjon vises til kunder."
 
 msgid "Save Settings"
 msgstr "Lagre innstillinger"
+
+# Norway transfer (#137)
+msgid "Your order #{order_number} is being prepared for delivery"
+msgstr "Ordren din #{order_number} er under klargjøring"
+
+msgid "Your order is being prepared for delivery"
+msgstr "Ordren din er under klargjøring"
+
+msgid "Your order is now being prepared for delivery. We will email you again with the tracking information as soon as it is handed to the carrier."
+msgstr "Ordren din er nå under klargjøring for levering. Vi sender deg en ny e-post med sporingsinformasjonen så snart den er overlevert til transportøren."
+
+msgid "Prepared for delivery:"
+msgstr "Klargjort for levering:"
