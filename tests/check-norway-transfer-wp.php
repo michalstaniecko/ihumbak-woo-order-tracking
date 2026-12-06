@@ -75,6 +75,12 @@ function cwot_notes($order) {
     }, wc_get_order_notes(array('order_id' => $order->get_id(), 'type' => 'internal')));
 }
 
+/** The lock row straight from the database, past the options cache. */
+function cwot_lock_row($name) {
+    global $wpdb;
+    return $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name));
+}
+
 $admin = get_users(array('role' => 'administrator', 'number' => 1))[0];
 wp_set_current_user($admin->ID);
 
@@ -167,8 +173,50 @@ try {
         $order->update_status('completed');
         return !CWOT_Norway_Transfer::mark_mistake(wc_get_order($order->get_id()), get_current_user_id());
     })());
+
+    // --- Per-order lock against two concurrent requests -------------------
+    $locked    = cwot_fixture_order('processing');
+    $lock_name = 'cwot_nt_lock_' . $locked->get_id();
+    add_option($lock_name, time(), '', false); // a concurrent request in flight
+    $cwot_mail = array();
+    cwot_check('lock held: record refused', false, CWOT_Norway_Transfer::record($locked, $admin->ID));
+    $locked = wc_get_order($locked->get_id());
+    cwot_check('lock held: no entry written', array(), CWOT_Norway_Transfer::get_entries($locked));
+    cwot_check('lock held: no email', 0, count(cwot_transfer_mails()));
+    cwot_check('lock held: the other request\'s lock is left alone', true, null !== cwot_lock_row($lock_name));
+
+    // The other request finishes: it records and releases the lock
+    delete_option($lock_name);
+    CWOT_Norway_Transfer::record($locked, $admin->ID);
+    add_option($lock_name, time(), '', false);
+    cwot_check('lock held: mistake refused', false, CWOT_Norway_Transfer::mark_mistake(wc_get_order($locked->get_id()), $admin->ID));
+    cwot_check('lock held: the transfer is not marked', true, empty(CWOT_Norway_Transfer::get_entries(wc_get_order($locked->get_id()))[0]['mistake']));
+    delete_option($lock_name);
+
+    $stale      = cwot_fixture_order('processing');
+    $stale_lock = 'cwot_nt_lock_' . $stale->get_id();
+    add_option($stale_lock, time() - 120, '', false); // left by a request that died
+    $cwot_mail = array();
+    cwot_check('stale lock: record goes through', true, CWOT_Norway_Transfer::record($stale, $admin->ID));
+    cwot_check('stale lock: one entry, one email', array(1, 1), array(count(CWOT_Norway_Transfer::get_entries(wc_get_order($stale->get_id()))), count(cwot_transfer_mails())));
+    cwot_check('stale lock: removed afterwards', null, cwot_lock_row($stale_lock));
+
+    $racing = cwot_fixture_order('processing');
+    CWOT_Norway_Transfer::record(wc_get_order($racing->get_id()), $admin->ID);
+    $stale_copy = new WC_Order(); // a copy as it was before the other request saved
+    $stale_copy->set_id($racing->get_id());
+    $stale_copy->set_status('processing');
+    cwot_check('re-read under the lock: an outdated order object is refused', false, CWOT_Norway_Transfer::record($stale_copy, $admin->ID));
+    cwot_check('re-read under the lock: still one entry', 1, count(CWOT_Norway_Transfer::get_entries(wc_get_order($racing->get_id()))));
+
+    cwot_check('after record: no lock remains', null, cwot_lock_row('cwot_nt_lock_' . $fresh->get_id()));
+    cwot_check('after mistake: no lock remains', true, (function () use ($stale) {
+        $marked = CWOT_Norway_Transfer::mark_mistake(wc_get_order($stale->get_id()), get_current_user_id());
+        return $marked && null === cwot_lock_row('cwot_nt_lock_' . $stale->get_id());
+    })());
 } finally {
     foreach ($cwot_orders as $id) {
+        delete_option('cwot_nt_lock_' . $id);
         $o = wc_get_order($id);
         if ($o) {
             $o->delete(true);

@@ -48,3 +48,10 @@ if ($delete_data) {
     delete_option('cwot_enable_tracking_email');
     delete_option('cwot_delete_data_on_uninstall');
 }
+
+// Norway transfer locks left by a request that died: never user data, always removed
+global $wpdb;
+$wpdb->query($wpdb->prepare(
+    "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
+    $wpdb->esc_like('cwot_nt_lock_') . '%'
+));

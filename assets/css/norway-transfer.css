@@ -43,3 +43,9 @@
 .cwot-norway-transfer-mistake {
     color: #b32d2e;
 }
+
+/* A control whose request is on its way */
+.cwot-busy {
+    opacity: 0.5;
+    cursor: wait;
+}

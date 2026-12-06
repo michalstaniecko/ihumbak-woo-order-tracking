@@ -14,6 +14,9 @@ if (!defined('ABSPATH')) {
 
 require_once CWOT_PLUGIN_PATH . 'includes/class-cwot-norway-transfer-policy.php';
 
+use Automattic\WooCommerce\Caches\OrderCache;
+use Automattic\WooCommerce\Utilities\OrderUtil;
+
 class CWOT_Norway_Transfer {
 
     /** The transfer list (see CWOT_Norway_Transfer_Policy). */
@@ -26,6 +29,12 @@ class CWOT_Norway_Transfer {
     const ACTION_MISTAKE = 'cwot_norway_transfer_mistake';
     const BULK_ACTION    = 'cwot_mark_sent_to_norway';
     const CAPABILITY     = 'edit_shop_orders';
+
+    /** Option name prefix of the per-order lock, followed by the order id. */
+    const LOCK_PREFIX = 'cwot_nt_lock_';
+
+    /** Seconds after which a lock counts as left by a dead request. */
+    const LOCK_STALE_AFTER = 30;
 
     /** Query args carrying the outcome back to the screen the click came from. */
     const ARG_RECORDED = 'cwot_nt_recorded';
@@ -83,10 +92,17 @@ class CWOT_Norway_Transfer {
      * Records a transfer and, the first time it can, tells the customer.
      *
      * The record is saved before the email is tried, so it never depends on it.
+     * Refused while another request holds the order's lock (see with_lock()).
      *
      * @return bool Whether a transfer was recorded.
      */
     public static function record(WC_Order $order, $user_id) {
+        return self::with_lock($order->get_id(), function ($order) use ($user_id) {
+            return self::record_locked($order, $user_id);
+        });
+    }
+
+    private static function record_locked(WC_Order $order, $user_id) {
         $now     = time();
         $entries = CWOT_Norway_Transfer_Policy::record(self::get_entries($order), $order->get_status(), $user_id, $now);
         if (null === $entries) {
@@ -112,10 +128,17 @@ class CWOT_Norway_Transfer {
 
     /**
      * Marks the valid transfer as a mistake. The customer is not told.
+     * Refused while another request holds the order's lock (see with_lock()).
      *
      * @return bool Whether a transfer was marked.
      */
     public static function mark_mistake(WC_Order $order, $user_id) {
+        return self::with_lock($order->get_id(), function ($order) use ($user_id) {
+            return self::mark_mistake_locked($order, $user_id);
+        });
+    }
+
+    private static function mark_mistake_locked(WC_Order $order, $user_id) {
         $entries = self::get_entries($order);
         $before  = CWOT_Norway_Transfer_Policy::valid_transfer($entries);
         $entries = CWOT_Norway_Transfer_Policy::mark_mistake($entries, $order->get_status(), $user_id, time());
@@ -132,6 +155,99 @@ class CWOT_Norway_Transfer {
             self::format_datetime($before['recorded_at'])
         ), 0, true);
         return true;
+    }
+
+    // --- The per-order lock ---------------------------------------------------
+
+    /**
+     * Runs $callback with a freshly read order while holding a short per-order
+     * lock, so two requests arriving together (a double click, two tabs, a bulk
+     * action next to a row click) cannot both pass the policy check: the second
+     * one is refused, as if the transfer were already recorded.
+     *
+     * @param callable $callback Receives the re-read WC_Order, returns bool.
+     * @return bool false when the lock is held elsewhere or the order is gone.
+     */
+    private static function with_lock($order_id, callable $callback) {
+        $order_id = absint($order_id);
+        if (!$order_id || !self::acquire_lock($order_id)) {
+            return false;
+        }
+
+        try {
+            // Read after taking the lock, so the policy sees what the other request saved
+            $order = self::fresh_order($order_id);
+            return $order ? (bool) $callback($order) : false;
+        } finally {
+            self::release_lock($order_id);
+        }
+    }
+
+    /**
+     * The lock is a row in the options table, whose option_name is unique.
+     *
+     * Not add_option(): it skips the database when its cache says the option is
+     * missing and writes with ON DUPLICATE KEY UPDATE, so two requests can both
+     * "add" it. INSERT IGNORE reports one affected row to exactly one of them.
+     */
+    private static function acquire_lock($order_id) {
+        global $wpdb;
+        $name = self::LOCK_PREFIX . $order_id;
+
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $now      = time();
+            $inserted = $wpdb->query($wpdb->prepare(
+                "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'off')",
+                $name,
+                (string) $now
+            ));
+            if (1 === $inserted) {
+                wp_cache_delete($name, 'options');
+                return true;
+            }
+            if (0 !== $attempt) {
+                break;
+            }
+
+            // A lock left by a request that died mid-way: clear it and try once more.
+            // The age is in the WHERE, so a live lock taken meanwhile is never removed.
+            $wpdb->query($wpdb->prepare(
+                "DELETE FROM {$wpdb->options} WHERE option_name = %s AND CAST(option_value AS UNSIGNED) < %d",
+                $name,
+                $now - self::LOCK_STALE_AFTER
+            ));
+            wp_cache_delete($name, 'options');
+        }
+
+        return false;
+    }
+
+    /**
+     * The order as it is in the database now. This request may have loaded it
+     * before the lock was taken (the click handler, the bulk loop), and the
+     * object caches would hand that copy back.
+     */
+    private static function fresh_order($order_id) {
+        if (class_exists(OrderCache::class)) {
+            wc_get_container()->get(OrderCache::class)->remove($order_id);
+        }
+
+        $store = WC_Data_Store::load('order');
+        if ($store->has_callable('clear_cached_data')) {
+            $store->clear_cached_data(array($order_id));
+        }
+        if (!OrderUtil::custom_orders_table_usage_is_enabled()) {
+            clean_post_cache($order_id);
+        }
+
+        return wc_get_order($order_id);
+    }
+
+    private static function release_lock($order_id) {
+        global $wpdb;
+        $name = self::LOCK_PREFIX . $order_id;
+        $wpdb->delete($wpdb->options, array('option_name' => $name));
+        wp_cache_delete($name, 'options');
     }
 
     /**
